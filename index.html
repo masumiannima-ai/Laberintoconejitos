@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Laberinto del Conejito</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #dff5d8 0%, #c4ebb8 100%);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #264628;
+      touch-action: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 100dvh;
+      padding: 10px 12px 14px;
+      gap: 8px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 3.8vw, 1.5rem);
+      font-weight: 800;
+      color: #214e24;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      background: #ffffffcc;
+      border: 2px solid #8bc34a;
+      border-radius: 999px;
+      padding: 4px 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.14);
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.14);
+    }
+
+    .btn-diff {
+      background: #ffffff;
+      color: #2e5c31;
+      border: 2px solid #a5d6a7;
+    }
+
+    .btn-diff.active {
+      background: #43a047;
+      color: #ffffff;
+      border-color: #2e7d32;
+    }
+
+    .btn-hedgehogs {
+      background: #fff3e0;
+      color: #8d4900;
+      border: 2px solid #ffb74d;
+    }
+
+    .btn-hedgehogs.active {
+      background: #fb8c00;
+      color: #ffffff;
+      border-color: #ef6c00;
+    }
+
+    .btn-new {
+      background: #29b6f6;
+      color: #ffffff;
+      border: 2px solid #0288d1;
+    }
+
+    #status-bar {
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+      background: #ffffffdd;
+      border-radius: 14px;
+      padding: 7px 12px;
+      font-size: clamp(0.92rem, 3.2vw, 1.05rem);
+      font-weight: 700;
+      color: #244b27;
+      border: 2px solid #aed581;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    #status-bar.warn {
+      background: #ffebee;
+      border-color: #ef5350;
+      color: #b71c1c;
+    }
+
+    #status-bar.win {
+      background: #fffde7;
+      border-color: #fbc02d;
+      color: #e65100;
+    }
+
+    #board-wrapper {
+      flex: 1;
+      width: 100%;
+      max-width: 720px;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      background: #f6fceb;
+      border-radius: 22px;
+      border: 5px solid #4d8b31;
+      box-shadow: 0 10px 25px rgba(34, 72, 24, 0.2);
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="top-row">
+        <h1>🐰 Camino a la Zanahoria 🥕</h1>
+        <div class="stats">
+          <span class="badge" id="score-badge">🥕 0</span>
+          <span class="badge" id="time-badge">⏱️ 0.0s</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-diff active" data-diff="easy">Fácil</button>
+        <button class="btn-diff" data-diff="medium">Medio</button>
+        <button class="btn-diff" data-diff="hard">Difícil</button>
+        <button class="btn-hedgehogs" id="toggle-hedgehogs">🦔 Erizos: No</button>
+        <button class="btn-new" id="new-maze-btn">🔄 Nuevo laberinto</button>
+      </div>
+    </header>
+
+    <div id="status-bar">Toca al conejito y arrástralo sin levantar el dedo hasta la zanahoria</div>
+
+    <div id="board-wrapper">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('board-wrapper');
+      const statusBar = document.getElementById('status-bar');
+      const scoreBadge = document.getElementById('score-badge');
+      const timeBadge = document.getElementById('time-badge');
+      const toggleHedgehogsBtn = document.getElementById('toggle-hedgehogs');
+      const newMazeBtn = document.getElementById('new-maze-btn');
+      const diffButtons = document.querySelectorAll('.btn-diff');
+
+      // Configuración por nivel (pasillos amplios y claros)
+      const DIFFICULTIES = {
+        easy:   { cols: 5, rows: 5, hedgehogsCount: 1, speedFactor: 0.55 },
+        medium: { cols: 7, rows: 7, hedgehogsCount: 2, speedFactor: 0.72 },
+        hard:   { cols: 9, rows: 9, hedgehogsCount: 3, speedFactor: 0.90 }
+      };
+
+      let currentDiff = 'easy';
+      let hedgehogsEnabled = false;
+      let score = 0;
+
+      // Estado del laberinto
+      let cols = 5;
+      let rows = 5;
+      let grid = [];
+      let wallRects = [];
+      let cellSize = 60;
+      let wallThickness = 10;
+      let boardWidth = 300;
+      let boardHeight = 300;
+
+      // Estado del juego
+      let isDragging = false;
+      let activePointerId = null;
+      let hasWonRound = false;
+      let startTime = 0;
+      let elapsedTime = 0;
+      let lastFrameTime = performance.now();
+
+      // Jugador (conejito)
+      const bunny = {
+        x: 0,
+        y: 0,
+        startX: 0,
+        startY: 0,
+        radius: 14,
+        targetX: 0,
+        targetY: 0,
+        pulse: 0
+      };
+
+      // Meta (zanahoria)
+      const carrot = {
+        x: 0,
+        y: 0,
+        radius: 18,
+        bob: 0
+      };
+
+      // Obstáculos móviles (erizos compactos)
+      let hedgehogs = [];
+      let trail = [];
+      let confetti = [];
+
+      // Audio suave generado con Web Audio API
+      let audioCtx = null;
+      function playTone(type) {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'start') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(620, now + 0.09);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } else if (type === 'reset') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(330, now);
+            osc.frequency.exponentialRampToValueAtTime(190, now + 0.22);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          } else if (type === 'win') {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = 'sine';
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              const t = now + idx * 0.08;
+              o.frequency.setValueAtTime(freq, t);
+              g.gain.setValueAtTime(0.1, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+              o.start(t);
+              o.stop(t + 0.26);
+            });
+          }
+        } catch (_) {}
+      }
+
+      function setStatus(text, mode = 'normal') {
+        statusBar.textContent = text;
+        statusBar.className = '';
+        if (mode === 'warn') statusBar.classList.add('warn');
+        if (mode === 'win') statusBar.classList.add('win');
+      }
+
+      // Generador de laberintos aleatorios (Recursive Backtracker)
+      function generateMaze(cCount, rCount) {
+        cols = cCount;
+        rows = rCount;
+        grid = [];
+
+        for (let r = 0; r < rows; r++) {
+          const row = [];
+          for (let c = 0; c < cols; c++) {
+            row.push({
+              r,
+              c,
+              visited: false,
+              walls: { top: true, right: true, bottom: true, left: true }
+            });
+          }
+          grid.push(row);
+        }
+
+        const stack = [];
+        const startCell = grid[0][0];
+        startCell.visited = true;
+        stack.push(startCell);
+
+        while (stack.length > 0) {
+          const current = stack[stack.length - 1];
+          const neighbors = [];
+
+          const { r, c } = current;
+          if (r > 0 && !grid[r - 1][c].visited) neighbors.push({ cell: grid[r - 1][c], dir: 'top' });
+          if (c < cols - 1 && !grid[r][c + 1].visited) neighbors.push({ cell: grid[r][c + 1], dir: 'right' });
+          if (r < rows - 1 && !grid[r + 1][c].visited) neighbors.push({ cell: grid[r + 1][c], dir: 'bottom' });
+          if (c > 0 && !grid[r][c - 1].visited) neighbors.push({ cell: grid[r][c - 1], dir: 'left' });
+
+          if (neighbors.length > 0) {
+            const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+            if (next.dir === 'top') {
+              current.walls.top = false;
+              next.cell.walls.bottom = false;
+            } else if (next.dir === 'right') {
+              current.walls.right = false;
+              next.cell.walls.left = false;
+            } else if (next.dir === 'bottom') {
+              current.walls.bottom = false;
+              next.cell.walls.top = false;
+            } else if (next.dir === 'left') {
+              current.walls.left = false;
+              next.cell.walls.right = false;
+            }
+            next.cell.visited = true;
+            stack.push(next.cell);
+          } else {
+            stack.pop();
+          }
+        }
+      }
+
+      // Calcular dimensiones y rectángulos sólidos de paredes
+      function computeLayout(preserveProgress = false) {
+        const prevBoardW = boardWidth;
+        const prevBoardH = boardHeight;
+        const relBunnyX = prevBoardW > 0 ? bunny.x / prevBoardW : 0;
+        const relBunnyY = prevBoardH > 0 ? bunny.y / prevBoardH : 0;
+
+        const rect = wrapper.getBoundingClientRect();
+        const maxSide = Math.max(220, Math.min(rect.width - 12, rect.height - 12));
+
+        cellSize = Math.floor(maxSide / Math.max(cols, rows));
+        wallThickness = Math.max(7, Math.round(cellSize * 0.13));
+
+        boardWidth = cellSize * cols;
+        boardHeight = cellSize * rows;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.style.width = `${boardWidth}px`;
+        canvas.style.height = `${boardHeight}px`;
+        canvas.width = Math.round(boardWidth * dpr);
+        canvas.height = Math.round(boardHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Construir rectángulos de paredes para colisión deslizante
+        wallRects = [];
+        const halfW = wallThickness / 2;
+
+        // Bordes exteriores
+        wallRects.push({ x: 0, y: 0, w: boardWidth, h: halfW });
+        wallRects.push({ x: 0, y: boardHeight - halfW, w: boardWidth, h: halfW });
+        wallRects.push({ x: 0, y: 0, w: halfW, h: boardHeight });
+        wallRects.push({ x: boardWidth - halfW, y: 0, w: halfW, h: boardHeight });
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = grid[r][c];
+            const x = c * cellSize;
+            const y = r * cellSize;
+
+            if (cell.walls.top && r > 0) {
+              wallRects.push({
+                x: x - halfW,
+                y: y - halfW,
+                w: cellSize + wallThickness,
+                h: wallThickness
+              });
+            }
+            if (cell.walls.left && c > 0) {
+              wallRects.push({
+                x: x - halfW,
+                y: y - halfW,
+                w: wallThickness,
+                h: cellSize + wallThickness
+              });
+            }
+          }
+        }
+
+        // Posiciones de inicio y meta
+        bunny.startX = cellSize * 0.5;
+        bunny.startY = cellSize * 0.5;
+        // Radio compacto para pasar cómodamente junto a los erizos
+        bunny.radius = Math.max(10, cellSize * 0.22);
+
+        carrot.x = (cols - 0.5) * cellSize;
+        carrot.y = (rows - 0.5) * cellSize;
+        carrot.radius = Math.max(13, cellSize * 0.28);
+
+        if (preserveProgress && prevBoardW > 0) {
+          bunny.x = relBunnyX * boardWidth;
+          bunny.y = relBunnyY * boardHeight;
+          bunny.targetX = bunny.x;
+          bunny.targetY = bunny.y;
+        } else {
+          bunny.x = bunny.startX;
+          bunny.y = bunny.startY;
+          bunny.targetX = bunny.startX;
+          bunny.targetY = bunny.startY;
+        }
+
+        // Actualizar posiciones de erizos existentes si se redimensiona
+        hedgehogs.forEach(h => {
+          h.x1 = (h.c1 + 0.5) * cellSize;
+          h.y1 = (h.r1 + 0.5) * cellSize;
+          h.x2 = (h.c2 + 0.5) * cellSize;
+          h.y2 = (h.r2 + 0.5) * cellSize;
+          h.radius = Math.max(7, cellSize * 0.17);
+          h.x = h.x1 + (h.x2 - h.x1) * h.t;
+          h.y = h.y1 + (h.y2 - h.y1) * h.t;
+        });
+      }
+
+      // Colocar erizos pequeños en pasillos largos y despejados para que sean esquivables
+      function createHedgehogs() {
+        hedgehogs = [];
+        if (!hedgehogsEnabled) return;
+
+        const cfg = DIFFICULTIES[currentDiff];
+        const segments = [];
+
+        // Buscar tramos rectos horizontales de al menos 3 celdas (evitando salida y meta)
+        for (let r = 0; r < rows; r++) {
+          let c = 0;
+          while (c < cols) {
+            let endC = c;
+            while (endC < cols - 1 && !grid[r][endC].walls.right) {
+              endC++;
+            }
+            if (endC - c >= 2) {
+              // Recortar extremos si tocan inicio (0,0) o meta (rows-1, cols-1)
+              let sc = (r === 0 && c === 0) ? c + 1 : c;
+              let ec = (r === rows - 1 && endC === cols - 1) ? endC - 1 : endC;
+              if (ec - sc >= 1) {
+                segments.push({ r1: r, c1: sc, r2: r, c2: ec, len: ec - sc });
+              }
+            }
+            c = endC + 1;
+          }
+        }
+
+        // Buscar tramos rectos verticales de al menos 3 celdas
+        for (let c = 0; c < cols; c++) {
+          let r = 0;
+          while (r < rows) {
+            let endR = r;
+            while (endR < rows - 1 && !grid[endR][c].walls.bottom) {
+              endR++;
+            }
+            if (endR - r >= 2) {
+              let sr = (c === 0 && r === 0) ? r + 1 : r;
+              let er = (c === cols - 1 && endR === rows - 1) ? endR - 1 : endR;
+              if (er - sr >= 1) {
+                segments.push({ r1: sr, c1: c, r2: er, c2: c, len: er - sr });
+              }
+            }
+            r = endR + 1;
+          }
+        }
+
+        // Ordenar por longitud descendente y mezclar ligeramente
+        segments.sort((a, b) => (b.len - a.len) + (Math.random() - 0.5) * 0.5);
+
+        const chosen = [];
+        for (const seg of segments) {
+          if (chosen.length >= cfg.hedgehogsCount) break;
+          // Evitar superponer erizos en exactamente las mismas celdas
+          const overlaps = chosen.some(other =>
+            Math.abs(other.r1 - seg.r1) <= 1 && Math.abs(other.c1 - seg.c1) <= 1
+          );
+          if (!overlaps) {
+            chosen.push(seg);
+          }
+        }
+
+        chosen.forEach((seg, index) => {
+          const x1 = (seg.c1 + 0.5) * cellSize;
+          const y1 = (seg.r1 + 0.5) * cellSize;
+          const x2 = (seg.c2 + 0.5) * cellSize;
+          const y2 = (seg.r2 + 0.5) * cellSize;
+
+          hedgehogs.push({
+            r1: seg.r1, c1: seg.c1,
+            r2: seg.r2, c2: seg.c2,
+            x1, y1, x2, y2,
+            x: x1,
+            y: y1,
+            t: index % 2 === 0 ? 0.15 : 0.85,
+            dir: index % 2 === 0 ? 1 : -1,
+            speed: cfg.speedFactor / Math.max(1.5, seg.len),
+            radius: Math.max(7, cellSize * 0.17),
+            pauseTimer: 0
+          });
+        });
+      }
+
+      function resetBunny(reasonMessage = null) {
+        isDragging = false;
+        activePointerId = null;
+        bunny.x = bunny.startX;
+        bunny.y = bunny.startY;
+        bunny.targetX = bunny.startX;
+        bunny.targetY = bunny.startY;
+        trail = [{ x: bunny.x, y: bunny.y }];
+        elapsedTime = 0;
+        timeBadge.textContent = '⏱️ 0.0s';
+
+        if (reasonMessage) {
+          playTone('reset');
+          setStatus(reasonMessage, 'warn');
+        }
+      }
+
+      function startNewMaze() {
+        const cfg = DIFFICULTIES[currentDiff];
+        hasWonRound = false;
+        isDragging = false;
+        activePointerId = null;
+        confetti = [];
+        generateMaze(cfg.cols, cfg.rows);
+        computeLayout(false);
+        createHedgehogs();
+        trail = [{ x: bunny.x, y: bunny.y }];
+        elapsedTime = 0;
+        timeBadge.textContent = '⏱️ 0.0s';
+        setStatus('Toca al conejito y arrástralo sin levantar el dedo hasta la zanahoria');
+      }
+
+      // Colisión círculo vs rectángulo para deslizamiento suave por paredes
+      function circleIntersectsRect(cx, cy, r, rect) {
+        const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+        const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        return (dx * dx + dy * dy) < (r * r);
+      }
+
+      function collidesWithWalls(nx, ny) {
+        const r = bunny.radius;
+        for (let i = 0; i < wallRects.length; i++) {
+          if (circleIntersectsRect(nx, ny, r, wallRects[i])) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // Mover el conejito hacia el dedo en micro-pasos resolviendo ejes X e Y por separado
+      function moveBunnyTowardTarget() {
+        const dx = bunny.targetX - bunny.x;
+        const dy = bunny.targetY - bunny.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.5) return;
+
+        const stepSize = 2;
+        const steps = Math.ceil(dist / stepSize);
+        const stepX = dx / steps;
+        const stepY = dy / steps;
+
+        for (let i = 0; i < steps; i++) {
+          let moved = false;
+
+          if (!collidesWithWalls(bunny.x + stepX, bunny.y)) {
+            bunny.x += stepX;
+            moved = true;
+          }
+          if (!collidesWithWalls(bunny.x, bunny.y + stepY)) {
+            bunny.y += stepY;
+            moved = true;
+          }
+
+          if (!moved) break;
+
+          // Añadir punto al rastro visual
+          const lastPoint = trail[trail.length - 1];
+          if (!lastPoint || Math.hypot(bunny.x - lastPoint.x, bunny.y - lastPoint.y) > 6) {
+            trail.push({ x: bunny.x, y: bunny.y });
+            if (trail.length > 350) trail.shift();
+          }
+
+          // Comprobar llegada a la zanahoria
+          const distToCarrot = Math.hypot(bunny.x - carrot.x, bunny.y - carrot.y);
+          if (distToCarrot <= bunny.radius + carrot.radius * 0.75) {
+            handleWin();
+            return;
+          }
+        }
+      }
+
+      function handleWin() {
+        hasWonRound = true;
+        isDragging = false;
+        activePointerId = null;
+        bunny.x = carrot.x;
+        bunny.y = carrot.y;
+        score += 1;
+        scoreBadge.textContent = `🥕 ${score}`;
+        playTone('win');
+        setStatus('🎉 ¡Muy bien! ¡Has llegado a la zanahoria! Preparando otro laberinto...', 'win');
+
+        // Generar confeti festivo
+        const colors = ['#ff7043', '#ffca28', '#66bb6a', '#29b6f6', '#ab47bc'];
+        confetti = Array.from({ length: 45 }, () => ({
+          x: carrot.x,
+          y: carrot.y,
+          vx: (Math.random() - 0.5) * 260,
+          vy: (Math.random() - 0.7) * 260,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1
+        }));
+
+        setTimeout(() => {
+          if (hasWonRound) startNewMaze();
+        }, 1700);
+      }
+
+      // Coordenadas del puntero relativas al canvas
+      function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (hasWonRound) return;
+        e.preventDefault();
+
+        const pos = getCanvasCoords(e);
+        const distToBunny = Math.hypot(pos.x - bunny.x, pos.y - bunny.y);
+        // Radio generoso de agarre adaptado a dedos infantiles
+        const grabRadius = Math.max(54, cellSize * 0.85);
+
+        if (distToBunny <= grabRadius) {
+          isDragging = true;
+          activePointerId = e.pointerId;
+          if (canvas.setPointerCapture) {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          startTime = performance.now();
+          bunny.targetX = pos.x;
+          bunny.targetY = pos.y;
+          trail = [{ x: bunny.x, y: bunny.y }];
+          playTone('start');
+          setStatus('¡Sigue así! No levantes el dedo hasta llegar a la zanahoria 🥕');
+        } else {
+          setStatus('Toca encima del conejito 🐰 para empezar el camino');
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging || hasWonRound) return;
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
+        const pos = getCanvasCoords(e);
+        bunny.targetX = Math.max(bunny.radius, Math.min(boardWidth - bunny.radius, pos.x));
+        bunny.targetY = Math.max(bunny.radius, Math.min(boardHeight - bunny.radius, pos.y));
+      }, { passive: false });
+
+      function onPointerRelease(e) {
+        if (!isDragging || hasWonRound) return;
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
+        // Si suelta el dedo antes de alcanzar la zanahoria, vuelve al inicio
+        resetBunny('☝️ ¡Levantaste el dedo! Volvemos al principio para intentarlo de nuevo');
+      }
+
+      window.addEventListener('pointerup', onPointerRelease);
+      window.addEventListener('pointercancel', onPointerRelease);
+
+      // Actualización lógica
+      function update(dt) {
+        bunny.pulse += dt * 4;
+        carrot.bob += dt * 3.5;
+
+        if (isDragging && !hasWonRound) {
+          elapsedTime = (performance.now() - startTime) / 1000;
+          timeBadge.textContent = `⏱️ ${elapsedTime.toFixed(1)}s`;
+          moveBunnyTowardTarget();
+        }
+
+        // Actualizar erizos móviles
+        for (let i = 0; i < hedgehogs.length; i++) {
+          const h = hedgehogs[i];
+          if (h.pauseTimer > 0) {
+            h.pauseTimer -= dt;
+          } else {
+            h.t += h.dir * h.speed * dt;
+            if (h.t >= 1) {
+              h.t = 1;
+              h.dir = -1;
+              h.pauseTimer = 0.35;
+            } else if (h.t <= 0) {
+              h.t = 0;
+              h.dir = 1;
+              h.pauseTimer = 0.35;
+            }
+          }
+
+          h.x = h.x1 + (h.x2 - h.x1) * h.t;
+          h.y = h.y1 + (h.y2 - h.y1) * h.t;
+
+          // Colisión justa (solo núcleo del erizo)
+          if (isDragging && !hasWonRound) {
+            const dist = Math.hypot(bunny.x - h.x, bunny.y - h.y);
+            if (dist < (bunny.radius * 0.8 + h.radius * 0.72)) {
+              resetBunny('🦔 ¡Uy, tocaste un erizo! Volvemos al inicio con cuidado');
+              break;
+            }
+          }
+        }
+
+        // Actualizar confeti
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const p = confetti[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.alpha -= dt * 0.65;
+          if (p.alpha <= 0) confetti.splice(i, 1);
+        }
+      }
+
+      // Dibujo del escenario
+      function draw() {
+        ctx.clearRect(0, 0, boardWidth, boardHeight);
+
+        // Césped suave con cuadrícula sutil
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#f4fbe8' : '#ebf7d8';
+            ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+          }
+        }
+
+        // Zona de salida y meta resaltadas
+        ctx.fillStyle = 'rgba(129, 199, 132, 0.32)';
+        ctx.beginPath();
+        ctx.arc(bunny.startX, bunny.startY, cellSize * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 183, 77, 0.32)';
+        ctx.beginPath();
+        ctx.arc(carrot.x, carrot.y, cellSize * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rastro del camino recorrido
+        if (trail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(76, 175, 80, 0.35)';
+          ctx.lineWidth = Math.max(6, bunny.radius * 0.65);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(trail[0].x, trail[0].y);
+          for (let i = 1; i < trail.length; i++) {
+            ctx.lineTo(trail[i].x, trail[i].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Paredes del laberinto (setos verdes redondeados)
+        ctx.fillStyle = '#4d8b31';
+        for (let i = 0; i < wallRects.length; i++) {
+          const w = wallRects[i];
+          ctx.beginPath();
+          ctx.roundRect(w.x, w.y, w.w, w.h, wallThickness * 0.45);
+          ctx.fill();
+        }
+
+        // Luz superior en los setos
+        ctx.fillStyle = '#68a847';
+        for (let i = 0; i < wallRects.length; i++) {
+          const w = wallRects[i];
+          ctx.beginPath();
+          ctx.roundRect(w.x + 1, w.y + 1, Math.max(0, w.w - 2), Math.max(0, w.h * 0.45), wallThickness * 0.3);
+          ctx.fill();
+        }
+
+        // Dibujar Zanahoria
+        drawCarrot(carrot.x, carrot.y + Math.sin(carrot.bob) * 2.5, carrot.radius);
+
+        // Dibujar Erizos
+        for (let i = 0; i < hedgehogs.length; i++) {
+          const h = hedgehogs[i];
+          drawHedgehog(h.x, h.y, h.radius, h.dir);
+        }
+
+        // Halo exterior visible alrededor del dedo al arrastrar
+        const haloRadius = isDragging
+          ? bunny.radius * 2.35
+          : bunny.radius * (1.55 + Math.sin(bunny.pulse) * 0.18);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(bunny.x, bunny.y, haloRadius, 0, Math.PI * 2);
+        ctx.fillStyle = isDragging ? 'rgba(41, 182, 246, 0.24)' : 'rgba(255, 193, 7, 0.28)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isDragging ? 'rgba(2, 136, 209, 0.7)' : 'rgba(255, 160, 0, 0.75)';
+        ctx.stroke();
+        ctx.restore();
+
+        // Dibujar Conejito
+        drawBunny(bunny.x, bunny.y, bunny.radius);
+
+        // Dibujar Confeti
+        for (let i = 0; i < confetti.length; i++) {
+          const p = confetti[i];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+          ctx.restore();
+        }
+      }
+
+      function drawBunny(x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Orejas
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#5d4037';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.36, -r * 0.95, r * 0.24, r * 0.58, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(r * 0.36, -r * 0.95, r * 0.24, r * 0.58, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Interior rosa de orejas
+        ctx.fillStyle = '#f8bbd0';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.36, -r * 0.95, r * 0.11, r * 0.38, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(r * 0.36, -r * 0.95, r * 0.11, r * 0.38, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cabeza
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Mejillas
+        ctx.fillStyle = '#ffcdd2';
+        ctx.beginPath();
+        ctx.arc(-r * 0.52, r * 0.15, r * 0.18, 0, Math.PI * 2);
+        ctx.arc(r * 0.52, r * 0.15, r * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ojos
+        ctx.fillStyle = '#263238';
+        ctx.beginPath();
+        ctx.arc(-r * 0.32, -r * 0.15, r * 0.13, 0, Math.PI * 2);
+        ctx.arc(r * 0.32, -r * 0.15, r * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Brillo ojos
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-r * 0.36, -r * 0.19, r * 0.05, 0, Math.PI * 2);
+        ctx.arc(r * 0.28, -r * 0.19, r * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nariz rosa
+        ctx.fillStyle = '#ec407a';
+        ctx.beginPath();
+        ctx.arc(0, r * 0.12, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawCarrot(x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Hojas verdes
+        ctx.fillStyle = '#43a047';
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.78, r * 0.18, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.ellipse(-r * 0.24, -r * 0.7, r * 0.16, r * 0.36, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.24, -r * 0.7, r * 0.16, r * 0.36, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cuerpo naranja
+        ctx.fillStyle = '#ff7043';
+        ctx.strokeStyle = '#d84315';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.46, -r * 0.45);
+        ctx.quadraticCurveTo(0, -r * 0.62, r * 0.46, -r * 0.45);
+        ctx.quadraticCurveTo(r * 0.32, r * 0.4, 0, r * 0.92);
+        ctx.quadraticCurveTo(-r * 0.32, r * 0.4, -r * 0.46, -r * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Líneas de detalle
+        ctx.strokeStyle = '#bf360c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.2, -r * 0.12);
+        ctx.lineTo(r * 0.12, -r * 0.12);
+        ctx.moveTo(-r * 0.1, r * 0.25);
+        ctx.lineTo(r * 0.15, r * 0.25);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawHedgehog(x, y, r, dir) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (dir < 0) ctx.scale(-1, 1);
+
+        // Púas compactas
+        ctx.fillStyle = '#5d4037';
+        const spikes = 7;
+        for (let i = 0; i < spikes; i++) {
+          const angle = Math.PI * 0.75 + (i / (spikes - 1)) * Math.PI * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angle - 0.2) * r * 0.75, Math.sin(angle - 0.2) * r * 0.75);
+          ctx.lineTo(Math.cos(angle) * r * 1.25, Math.sin(angle) * r * 1.25);
+          ctx.lineTo(Math.cos(angle + 0.2) * r * 0.75, Math.sin(angle + 0.2) * r * 0.75);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Cuerpo redondo
+        ctx.fillStyle = '#8d6e63';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hocico claro
+        ctx.fillStyle = '#ffe0b2';
+        ctx.beginPath();
+        ctx.arc(r * 0.48, r * 0.08, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nariz y ojo
+        ctx.fillStyle = '#212121';
+        ctx.beginPath();
+        ctx.arc(r * 0.85, r * 0.05, r * 0.15, 0, Math.PI * 2);
+        ctx.arc(r * 0.35, -r * 0.2, r * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Controles de interfaz
+      diffButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          diffButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentDiff = btn.dataset.diff;
+          startNewMaze();
+        });
+      });
+
+      toggleHedgehogsBtn.addEventListener('click', () => {
+        hedgehogsEnabled = !hedgehogsEnabled;
+        toggleHedgehogsBtn.textContent = `🦔 Erizos: ${hedgehogsEnabled ? 'Sí' : 'No'}`;
+        toggleHedgehogsBtn.classList.toggle('active', hedgehogsEnabled);
+        createHedgehogs();
+      });
+
+      newMazeBtn.addEventListener('click', () => {
+        startNewMaze();
+      });
+
+      window.addEventListener('resize', () => {
+        computeLayout(true);
+      });
+
+      // Inicio
+      startNewMaze();
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+</body>
+</html>
